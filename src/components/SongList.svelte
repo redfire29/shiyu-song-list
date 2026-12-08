@@ -171,8 +171,7 @@
     if (selectedMonth) params.set("m", selectedMonth);
     if (selectedDay) params.set("d", selectedDay);
     if (viewMode !== "date") params.set("view", viewMode);
-    if (viewMode !== "date" && sortMode !== "count")
-      params.set("sort", sortMode);
+    if (viewMode !== "date" && sortMode !== "count") params.set("sort", sortMode);
     if (showOnlyFavorites) params.set("fav", "1");
 
     if (!shareHandled && initialShareParams) {
@@ -444,9 +443,7 @@
 
   const visibleDateGroups = $derived(dateGroups.slice(0, visibleGroupLimit));
   const visibleSongGroups = $derived(songGroups.slice(0, visibleGroupLimit));
-  const visibleArtistGroups = $derived(
-    artistGroups.slice(0, visibleGroupLimit),
-  );
+  const visibleArtistGroups = $derived(artistGroups.slice(0, visibleGroupLimit));
   const hasMoreGroups = $derived(totalGroupCount > visibleGroupLimit);
 
   const hasActiveFilters = $derived(
@@ -641,9 +638,7 @@
   );
 </script>
 
-<div
-  class="min-h-screen bg-blue-50/80 text-slate-900 py-6 px-4 sm:px-6 font-sans"
->
+<div class="min-h-screen bg-blue-50/80 text-slate-900 py-6 px-4 sm:px-6 font-sans">
   <div class="max-w-2xl mx-auto">
     <!-- 網站頁首 -->
     <header class="relative text-center mb-6 pt-1">
@@ -711,11 +706,7 @@
     <main class="mt-8">
       {#if pending}
         <!-- 載入中骨架畫面 -->
-        <div
-          class="space-y-3"
-          aria-busy="true"
-          aria-label={messages.loadingAria}
-        >
+        <div class="space-y-3" aria-busy="true" aria-label={messages.loadingAria}>
           {#each Array(6) as _}
             <div
               class="flex items-center bg-white/60 border border-blue-50/50 px-4 py-4 rounded-xl shadow-sm animate-pulse"
@@ -774,10 +765,7 @@
                   >
                     {messages.formatSongCountBadge(group.songs.length)}
                   </span>
-                  <div
-                    class="flex-1 h-[2px] bg-blue-200"
-                    aria-hidden="true"
-                  ></div>
+                  <div class="flex-1 h-[2px] bg-blue-200" aria-hidden="true"></div>
                 </div>
               </div>
 
