@@ -1,46 +1,68 @@
 <script lang="ts">
+  import type { Messages } from "../lib/i18n";
   import type { Song } from "../lib/songs";
 
   interface Props {
     song: Song;
     indexLabel: string;
     isPlaying: boolean;
+    isActuallyPlaying?: boolean;
     isFavorite: boolean;
+    showDate?: boolean;
+    messages: Messages;
     onPlay: (song: Song) => void;
     onToggleFavorite: (song: Song) => void;
+    onShare?: (song: Song) => void;
   }
 
   let {
     song,
     indexLabel,
     isPlaying,
+    isActuallyPlaying = false,
     isFavorite,
+    showDate = false,
+    messages,
     onPlay,
     onToggleFavorite,
+    onShare,
   }: Props = $props();
 </script>
 
 <li
-  class="group flex items-center pr-3 transition-all duration-300 rounded-xl shadow-sm {isPlaying
-    ? 'playing-active-card bg-blue-50/60 border-2 border-blue-500 shadow-md'
+  data-song-link={song.Link}
+  class="group flex items-center pr-2.5 transition-all duration-300 rounded-xl shadow-sm {isPlaying
+    ? 'playing-active-card bg-blue-50/70 border-2 border-blue-500 shadow-md'
     : 'bg-white border border-blue-200 hover:border-blue-400 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.995]'}"
 >
   <button
     type="button"
     onclick={() => onPlay(song)}
-    aria-label={`${song.Title}（${song.Artist}）を再生`}
-    class="flex flex-1 items-center min-w-0 px-4 py-4 text-left cursor-pointer rounded-l-xl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600"
+    aria-label={messages.playSongAria(song.Title, song.Artist)}
+    class="flex flex-1 items-center min-w-0 px-4 py-3.5 text-left cursor-pointer rounded-l-xl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600"
   >
-    <!-- 番号または再生中イコライザー -->
+    <!-- 序號或播放中音頻條 -->
     <div
       class="text-xs font-mono text-slate-400 w-8 font-bold flex items-center justify-start flex-shrink-0"
       aria-hidden="true"
     >
       {#if isPlaying}
         <div class="flex items-end gap-[2px] h-[18px] w-4 pr-1">
-          <div class="w-[3px] bg-blue-600 rounded-full eq-bar-1"></div>
-          <div class="w-[3px] bg-blue-600 rounded-full eq-bar-2"></div>
-          <div class="w-[3px] bg-blue-600 rounded-full eq-bar-3"></div>
+          <div
+            class="w-[3px] bg-blue-600 rounded-full {isActuallyPlaying
+              ? 'eq-bar-1'
+              : 'h-2'}"
+          ></div>
+          <div
+            class="w-[3px] bg-blue-600 rounded-full {isActuallyPlaying
+              ? 'eq-bar-2'
+              : 'h-3.5'}"
+          ></div>
+          <div
+            class="w-[3px] bg-blue-600 rounded-full {isActuallyPlaying
+              ? 'eq-bar-3'
+              : 'h-2.5'}"
+          ></div>
         </div>
       {:else}
         {indexLabel}
@@ -59,35 +81,47 @@
           </h3>
           {#if song.isMemberOnly}
             <span
-              class="px-1.5 py-0.5 bg-amber-100 text-amber-700 border border-amber-300 text-[10px] font-black rounded shadow-sm flex-shrink-0 tracking-widest uppercase"
-              >Member</span
+              class="px-1.5 py-0.5 bg-amber-100 text-amber-700 border border-amber-300 text-[10px] font-black rounded shadow-sm flex-shrink-0 tracking-wider uppercase"
+              >{messages.memberBadge}</span
             >
           {/if}
         </div>
-        <span
-          class="text-xs font-bold text-blue-700 mt-0.5 truncate uppercase tracking-tight"
-          >{song.Artist}</span
-        >
+        <div class="flex items-center gap-2 mt-0.5 min-w-0">
+          {#if showDate && song.Date}
+            <span
+              class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded flex-shrink-0"
+              >{song.Date}</span
+            >
+          {/if}
+          {#if song.Artist}
+            <span
+              class="text-xs font-bold text-blue-700 truncate tracking-tight"
+              >{song.Artist}</span
+            >
+          {/if}
+        </div>
       </div>
     </div>
   </button>
 
-  <!-- 操作ボタン群：お気に入り登録 & YouTube 外部リンク -->
-  <div class="flex items-center gap-1.5 ml-2 flex-shrink-0">
+  <!-- 操作按鈕群：收藏、複製分享連結（僅公開曲目）、YouTube 外部連結 -->
+  <div class="flex items-center gap-0.5 sm:gap-1 ml-1 flex-shrink-0">
     <button
       type="button"
       onclick={() => onToggleFavorite(song)}
       aria-pressed={isFavorite}
       aria-label={isFavorite
-        ? `${song.Title} をお気に入りから削除`
-        : `${song.Title} をお気に入りに追加`}
-      title={isFavorite ? "お気に入りから削除" : "お気に入りに追加"}
+        ? messages.removeFavorite(song.Title)
+        : messages.addFavorite(song.Title)}
+      title={isFavorite
+        ? messages.removeFavoriteTitle
+        : messages.addFavoriteTitle}
       class="p-2 transition-all hover:scale-110 cursor-pointer text-slate-400 hover:text-red-500 rounded-lg focus-visible:outline-2 focus-visible:outline-blue-600"
     >
       {#if isFavorite}
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          class="w-6 h-6 text-red-500 fill-current"
+          class="w-5 h-5 sm:w-6 sm:h-6 text-red-500 fill-current"
           viewBox="0 0 24 24"
           aria-hidden="true"
         >
@@ -98,7 +132,7 @@
       {:else}
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          class="w-6 h-6 fill-none stroke-current"
+          class="w-5 h-5 sm:w-6 sm:h-6 fill-none stroke-current"
           stroke-width="2"
           viewBox="0 0 24 24"
           aria-hidden="true"
@@ -110,17 +144,43 @@
       {/if}
     </button>
 
+    {#if !song.isMemberOnly && onShare}
+      <button
+        type="button"
+        onclick={() => onShare(song)}
+        aria-label={messages.shareSongAria(song.Title)}
+        title={messages.shareSongTitle}
+        class="p-2 text-slate-400 hover:text-blue-600 transition-all hover:scale-110 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-blue-600"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-5 h-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+          />
+        </svg>
+      </button>
+    {/if}
+
     <a
       href={song.Link}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${song.Title} をYouTubeで再生`}
-      title="YouTubeで再生"
+      aria-label={messages.openOnYoutubeAria(song.Title)}
+      title={messages.openOnYoutubeTitle}
       class="p-2 text-blue-500 hover:text-red-600 transition-all hover:scale-110 rounded-lg focus-visible:outline-2 focus-visible:outline-blue-600"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="w-6 h-6"
+        class="w-5 h-5 sm:w-6 sm:h-6"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -171,5 +231,13 @@
   .eq-bar-3 {
     animation: equalize-3 0.8s ease-in-out infinite 0.3s;
   }
-</style>
 
+  @media (prefers-reduced-motion: reduce) {
+    .eq-bar-1,
+    .eq-bar-2,
+    .eq-bar-3 {
+      animation: none;
+      height: 12px;
+    }
+  }
+</style>

@@ -1,0 +1,30 @@
+{
+  "name": "しゆ。Song List",
+  "short_name": "しゆ歌單",
+  "description": "しゆ (Shiyu) 歌枠・歌唱楽曲アーカイブリスト",
+  "start_url": "/shiyu-song-list/",
+  "scope": "/shiyu-song-list/",
+  "display": "standalone",
+  "background_color": "#eff6ff",
+  "theme_color": "#1e40af",
+  "icons": [
+    {
+      "src": "/shiyu-song-list/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shiyu-song-list/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shiyu-song-list/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
