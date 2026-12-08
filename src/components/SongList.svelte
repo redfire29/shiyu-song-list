@@ -71,7 +71,8 @@
   let isNarrowViewport = $state(false);
   let toastMessage = $state<string | null>(null);
   let urlSyncReady = $state(false);
-  let shareHandled = false;
+  let shareHandled = $state(false);
+  let initialShareParams = $state<URLSearchParams | null>(null);
 
   let toastTimer: number | undefined;
 
@@ -156,7 +157,7 @@
     visibleGroupLimit = BATCH_SIZE;
   });
 
-  // 同步篩選條件與語系至瀏覽器網址（保留既有 pwd 參數）
+  // 同步篩選條件、當前播放單曲與語系至瀏覽器網址（保留既有 pwd 參數）
   $effect(() => {
     if (!urlSyncReady || typeof window === "undefined") return;
 
@@ -170,8 +171,33 @@
     if (selectedMonth) params.set("m", selectedMonth);
     if (selectedDay) params.set("d", selectedDay);
     if (viewMode !== "date") params.set("view", viewMode);
-    if (viewMode !== "date" && sortMode !== "count") params.set("sort", sortMode);
+    if (viewMode !== "date" && sortMode !== "count")
+      params.set("sort", sortMode);
     if (showOnlyFavorites) params.set("fav", "1");
+
+    if (!shareHandled && initialShareParams) {
+      const initV = initialShareParams.get("v");
+      const initT = initialShareParams.get("t");
+      const initSong = initialShareParams.get("song");
+      if (initV) {
+        params.set("v", initV);
+        if (initT !== null) params.set("t", initT);
+      } else if (initSong) {
+        params.set("song", initSong);
+      }
+    } else if (
+      isPlayerVisible &&
+      currentPlayingSong &&
+      !currentPlayingSong.isMemberOnly
+    ) {
+      if (currentPlayingSong.videoId) {
+        params.set("v", currentPlayingSong.videoId);
+        params.set("t", String(currentPlayingSong.startTime));
+      } else if (currentPlayingSong.Title) {
+        params.set("song", currentPlayingSong.Title);
+      }
+    }
+
     params.set("lang", locale);
 
     const search = params.toString();
@@ -179,23 +205,38 @@
     window.history.replaceState(null, "", nextUrl);
   });
 
-  const applyShareDeepLinkIfNeeded = async (loadedSongs: Song[]) => {
-    if (shareHandled || typeof window === "undefined" || loadedSongs.length === 0) {
+  const applyShareDeepLinkIfNeeded = async (
+    loadedSongs: Song[],
+    isFinalLoad: boolean,
+  ) => {
+    if (shareHandled || typeof window === "undefined") {
       return;
     }
-    const params = new URLSearchParams(window.location.search);
-    if (!params.has("v") && !params.has("song")) {
-      shareHandled = true;
+    if (!initialShareParams) {
+      if (isFinalLoad) shareHandled = true;
+      return;
+    }
+    if (loadedSongs.length === 0) {
+      if (isFinalLoad) {
+        shareHandled = true;
+        initialShareParams = null;
+      }
       return;
     }
 
-    const matched = findSongByShareParams(loadedSongs, params);
+    const matched = findSongByShareParams(loadedSongs, initialShareParams);
+    if (!matched) {
+      if (isFinalLoad) {
+        shareHandled = true;
+        initialShareParams = null;
+      }
+      return;
+    }
+
     shareHandled = true;
-    if (!matched) return;
-
-    // 若使用者當下有帶篩選導致該曲不在目前清單，先確保可見或直接使用 playVideo
-    await revealSongAndScroll(matched);
+    initialShareParams = null;
     playVideo(matched);
+    await revealSongAndScroll(matched);
   };
 
   const loadData = async () => {
@@ -203,6 +244,7 @@
     if (cached && cached.length > 0 && songs.length === 0) {
       songs = cached;
       pending = false;
+      await applyShareDeepLinkIfNeeded(cached, false);
     } else if (songs.length === 0) {
       pending = true;
     }
@@ -218,7 +260,7 @@
       songs = result.songs;
       isMemberUnlocked = result.isMemberUnlocked;
       saveCachedPublicSongs(result.publicSongs);
-      await applyShareDeepLinkIfNeeded(result.songs);
+      await applyShareDeepLinkIfNeeded(result.songs, true);
     } catch (err) {
       console.error("データの取得に失敗しました:", err);
       if (songs.length === 0) {
@@ -233,8 +275,20 @@
     locale = detectInitialLocale();
     favoriteSongs = loadFavorites();
 
-    // 從 URL 還原既有篩選參數
+    // 從 URL 還原既有篩選參數與待定位的分享連結參數
     const params = new URLSearchParams(window.location.search);
+    if (params.has("v") || params.has("song")) {
+      const shareOnly = new URLSearchParams();
+      const vParam = params.get("v");
+      const tParam = params.get("t");
+      const songParam = params.get("song");
+      if (vParam) shareOnly.set("v", vParam);
+      if (tParam !== null) shareOnly.set("t", tParam);
+      if (songParam) shareOnly.set("song", songParam);
+      initialShareParams = shareOnly;
+    } else {
+      shareHandled = true;
+    }
     const q = params.get("q");
     if (q) {
       searchQuery = q;
@@ -390,7 +444,9 @@
 
   const visibleDateGroups = $derived(dateGroups.slice(0, visibleGroupLimit));
   const visibleSongGroups = $derived(songGroups.slice(0, visibleGroupLimit));
-  const visibleArtistGroups = $derived(artistGroups.slice(0, visibleGroupLimit));
+  const visibleArtistGroups = $derived(
+    artistGroups.slice(0, visibleGroupLimit),
+  );
   const hasMoreGroups = $derived(totalGroupCount > visibleGroupLimit);
 
   const hasActiveFilters = $derived(
@@ -585,7 +641,9 @@
   );
 </script>
 
-<div class="min-h-screen bg-blue-50/80 text-slate-900 py-6 px-4 sm:px-6 font-sans">
+<div
+  class="min-h-screen bg-blue-50/80 text-slate-900 py-6 px-4 sm:px-6 font-sans"
+>
   <div class="max-w-2xl mx-auto">
     <!-- 網站頁首 -->
     <header class="relative text-center mb-6 pt-1">
@@ -653,7 +711,11 @@
     <main class="mt-8">
       {#if pending}
         <!-- 載入中骨架畫面 -->
-        <div class="space-y-3" aria-busy="true" aria-label={messages.loadingAria}>
+        <div
+          class="space-y-3"
+          aria-busy="true"
+          aria-label={messages.loadingAria}
+        >
           {#each Array(6) as _}
             <div
               class="flex items-center bg-white/60 border border-blue-50/50 px-4 py-4 rounded-xl shadow-sm animate-pulse"
@@ -712,7 +774,10 @@
                   >
                     {messages.formatSongCountBadge(group.songs.length)}
                   </span>
-                  <div class="flex-1 h-[2px] bg-blue-200" aria-hidden="true"></div>
+                  <div
+                    class="flex-1 h-[2px] bg-blue-200"
+                    aria-hidden="true"
+                  ></div>
                 </div>
               </div>
 
