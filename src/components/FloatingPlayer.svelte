@@ -73,7 +73,6 @@
         playerHostEl.appendChild(mountNode);
 
         loadedVideoId = initVideoId;
-        onPlayStateChange?.(true);
 
         player = new YT.Player(mountNode, {
           width: "100%",
@@ -102,20 +101,18 @@
                     startSeconds: cmd.startTime,
                   });
                 }
-                onPlayStateChange?.(true);
               }
             },
             onStateChange: (event) => {
               if (destroyed) return;
               const state = event.data;
-              if (
-                state === YTPlayerState.PLAYING ||
-                state === YTPlayerState.BUFFERING
-              ) {
+              if (state === YTPlayerState.PLAYING) {
                 onPlayStateChange?.(true);
               } else if (
                 state === YTPlayerState.PAUSED ||
-                state === YTPlayerState.ENDED
+                state === YTPlayerState.ENDED ||
+                state === YTPlayerState.CUED ||
+                state === YTPlayerState.UNSTARTED
               ) {
                 onPlayStateChange?.(false);
               }
@@ -174,7 +171,6 @@
         startSeconds: startTime,
       });
     }
-    onPlayStateChange?.(true);
   });
 
   const watchHref = $derived(
